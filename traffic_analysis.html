@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>流量分析 - 网络安全系统</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.2/dist/echarts.min.js"></script>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <a class="navbar-brand" href="{{ url_for('dashboard') }}">网络安全系统</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav mr-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('dashboard') }}">仪表盘</a>
+                </li>
+                <li class="nav-item active">
+                    <a class="nav-link" href="{{ url_for('traffic_analysis') }}">流量分析</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('vulnerability_scan') }}">漏洞扫描</a>
+                </li>
+            </ul>
+            <ul class="navbar-nav ml-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('logout') }}">退出登录</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title">流量捕获控制</h5>
+                    </div>
+                    <div class="card-body">
+                        <button id="startCapture" class="btn btn-success">开始捕获</button>
+                        <button id="stopCapture" class="btn btn-danger">停止捕获</button>
+                        <button id="analyzeTraffic" class="btn btn-primary">分析流量</button>
+                        <div id="captureStatus" class="mt-2">
+                            <p>状态: <span id="statusText">未捕获</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title">协议分布</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="protocolChart" style="width: 100%; height: 300px;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title">数据包大小分布</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="sizeChart" style="width: 100%; height: 300px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title">捕获的数据包</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>源IP</th>
+                                        <th>目标IP</th>
+                                        <th>源端口</th>
+                                        <th>目标端口</th>
+                                        <th>协议</th>
+                                        <th>数据包大小</th>
+                                        <th>时间戳</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="packetTable">
+                                    <!-- 数据包将通过JavaScript插入这里 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="card-title">检测到的异常</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>类型</th>
+                                        <th>描述</th>
+                                        <th>严重程度</th>
+                                        <th>源IP</th>
+                                        <th>目标IP</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="anomalyTable">
+                                    <!-- 异常将通过JavaScript插入这里 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 协议分布图表
+        var protocolChart = echarts.init(document.getElementById('protocolChart'));
+        var protocolOption = {
+            tooltip: {
+                trigger: 'item'
+            },
+            legend: {
+                top: '5%',
+                left: 'center'
+            },
+            series: [
+                {
+                    name: '协议',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: false,
+                        position: 'center'
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: 20,
+                            fontWeight: 'bold'
+                        }
+                    },
+                    labelLine: {
+                        show: false
+                    },
+                    data: [
+                        {value: 45, name: 'TCP'},
+                        {value: 30, name: 'UDP'},
+                        {value: 15, name: 'ICMP'},
+                        {value: 10, name: '其他'}
+                    ]
+                }
+            ]
+        };
+        protocolChart.setOption(protocolOption);
+
+        // 数据包大小分布图表
+        var sizeChart = echarts.init(document.getElementById('sizeChart'));
+        var sizeOption = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: ['0-100', '100-500', '500-1000', '1000-1500', '1500+']
+            },
+            yAxis: {
+                type: 'value'
+            },
+            series: [
+                {
+                    name: '数据包数量',
+                    type: 'bar',
+                    data: [120, 180, 90, 40, 10]
+                }
+            ]
+        };
+        sizeChart.setOption(sizeOption);
+
+        // 捕获控制
+        document.getElementById('startCapture').addEventListener('click', function() {
+            document.getElementById('statusText').textContent = '捕获中...';
+        });
+
+        document.getElementById('stopCapture').addEventListener('click', function() {
+            document.getElementById('statusText').textContent = '未捕获';
+        });
+
+        document.getElementById('analyzeTraffic').addEventListener('click', function() {
+            // 模拟分析结果
+            var packetTable = document.getElementById('packetTable');
+            packetTable.innerHTML = '';
+            
+            for (var i = 0; i < 5; i++) {
+                var row = packetTable.insertRow();
+                row.insertCell(0).textContent = '192.168.1.' + (100 + i);
+                row.insertCell(1).textContent = '192.168.1.1';
+                row.insertCell(2).textContent = 10000 + i;
+                row.insertCell(3).textContent = 80;
+                row.insertCell(4).textContent = 'TCP';
+                row.insertCell(5).textContent = 100 + i * 10;
+                row.insertCell(6).textContent = new Date().toLocaleString();
+            }
+
+            var anomalyTable = document.getElementById('anomalyTable');
+            anomalyTable.innerHTML = '';
+            
+            var anomaly = anomalyTable.insertRow();
+            anomaly.insertCell(0).textContent = '大型数据包';
+            anomaly.insertCell(1).textContent = '数据包大小 1600 超过正常限制';
+            anomaly.insertCell(2).textContent = '高';
+            anomaly.insertCell(3).textContent = '192.168.1.100';
+            anomaly.insertCell(4).textContent = '192.168.1.1';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>仪表盘 - 网络安全系统</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.2/dist/echarts.min.js"></script>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <a class="navbar-brand" href="{{ url_for('dashboard') }}">网络安全系统</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav mr-auto">
+                <li class="nav-item active">
+                    <a class="nav-link" href="{{ url_for('dashboard') }}">仪表盘</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('traffic_analysis') }}">流量分析</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('vulnerability_scan') }}">漏洞扫描</a>
+                </li>
+            </ul>
+            <ul class="navbar-nav ml-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('logout') }}">退出登录</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title">系统状态</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">状态: 活跃</p>
+                        <p class="card-text">最后更新: {{ current_time }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title">流量摘要</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">总数据包: {{ total_packets }}</p>
+                        <p class="card-text">检测到的异常: {{ total_anomalies }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="card-title">漏洞摘要</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">开放端口: {{ open_ports }}</p>
+                        <p class="card-text">发现的漏洞: {{ total_vulnerabilities }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title">协议分布</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="protocolChart" style="width: 100%; height: 300px;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title">Top IP地址</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="ipChart" style="width: 100%; height: 300px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 协议分布图表
+        var protocolChart = echarts.init(document.getElementById('protocolChart'));
+        var protocolOption = {
+            tooltip: {
+                trigger: 'item'
+            },
+            legend: {
+                top: '5%',
+                left: 'center'
+            },
+            series: [
+                {
+                    name: '协议',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: false,
+                        position: 'center'
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: 20,
+                            fontWeight: 'bold'
+                        }
+                    },
+                    labelLine: {
+                        show: false
+                    },
+                    data: [
+                        {value: 45, name: 'TCP'},
+                        {value: 30, name: 'UDP'},
+                        {value: 15, name: 'ICMP'},
+                        {value: 10, name: '其他'}
+                    ]
+                }
+            ]
+        };
+        protocolChart.setOption(protocolOption);
+
+        // IP地址图表
+        var ipChart = echarts.init(document.getElementById('ipChart'));
+        var ipOption = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'value'
+            },
+            yAxis: {
+                type: 'category',
+                data: ['192.168.1.100', '192.168.1.101', '192.168.1.102', '192.168.1.103', '192.168.1.104']
+            },
+            series: [
+                {
+                    name: '数据包数量',
+                    type: 'bar',
+                    data: [120, 90, 80, 60, 40]
+                }
+            ]
+        };
+        ipChart.setOption(ipOption);
+    </script>
+</body>
+</html>
